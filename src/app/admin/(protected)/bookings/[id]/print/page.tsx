@@ -143,6 +143,7 @@ export default function BookingPrintPage() {
       : []),
     ...(b.taxAmount ? ([["Tax", b.taxAmount]] as [string, number][]) : []),
     ...(b.discountAmount ? ([[`Discount${b.coupon ? ` (${b.coupon.code})` : ""}`, -b.discountAmount]] as [string, number][]) : []),
+    ...(b.adminDiscount?.amount ? ([["Admin discount", -b.adminDiscount.amount]] as [string, number][]) : []),
     ...(b.securityDeposit ? ([["Security deposit (refundable)", b.securityDeposit]] as [string, number][]) : []),
   ];
 
@@ -271,6 +272,10 @@ export default function BookingPrintPage() {
         </Section>
 
         <Section title="Charges">
+          <p className="mb-2 text-[11px]">
+            Original booking amount before admin discount:{" "}
+            <b>{formatINR(b.totalAmount + (b.adminDiscount?.amount ?? 0))}</b>
+          </p>
           <Table
             head={["Description", "Amount"]}
             rows={[

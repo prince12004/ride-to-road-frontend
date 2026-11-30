@@ -57,6 +57,9 @@ export default function BookingDetailPage() {
   const [notes, setNotes] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [discountType, setDiscountType] = useState<"AMOUNT" | "PERCENTAGE">("AMOUNT");
+  const [discountValue, setDiscountValue] = useState("");
+  const [savingDiscount, setSavingDiscount] = useState(false);
 
 
   const [reviewingPayment, setReviewingPayment] = useState<"verify" | "reject" | null>(null);
@@ -78,6 +81,8 @@ export default function BookingDetailPage() {
       setCustomer(res.data.customer);
       setNewStatus(res.data.booking.status);
       setNotes(res.data.booking.adminNotes ?? "");
+      setDiscountType(res.data.booking.adminDiscount?.type ?? "AMOUNT");
+      setDiscountValue(res.data.booking.adminDiscount?.value.toString() ?? "");
     } catch (err) {
       toast({ title: "Could not load booking", description: err instanceof ApiClientError ? err.message : "Try again.", variant: "error" });
     } finally {
@@ -121,6 +126,33 @@ export default function BookingDetailPage() {
       toast({ title: "Could not save notes", description: err instanceof ApiClientError ? err.message : "Try again.", variant: "error" });
     } finally {
       setSavingNotes(false);
+    }
+  };
+
+  const handleDiscountSave = async () => {
+    if (!booking) return;
+    const value = Number(discountValue);
+    if (!discountValue.trim() || !Number.isFinite(value) || value < 0 || (discountType === "PERCENTAGE" && value > 100)) {
+      toast({ title: "Enter a valid discount", description: "Amount must be non-negative and percentage must be between 0 and 100.", variant: "error" });
+      return;
+    }
+
+    setSavingDiscount(true);
+    try {
+      await apiFetch(`/admin/bookings/${booking._id}/discount`, {
+        method: "PATCH",
+        body: JSON.stringify({ type: discountType, value }),
+      });
+      toast({ title: value === 0 ? "Discount removed" : "Discount applied", variant: "success" });
+      await load();
+    } catch (err) {
+      toast({
+        title: "Could not update discount",
+        description: err instanceof ApiClientError ? err.message : "Try again.",
+        variant: "error",
+      });
+    } finally {
+      setSavingDiscount(false);
     }
   };
 
@@ -353,14 +385,60 @@ export default function BookingDetailPage() {
                 <dd className="font-medium text-navy-900">{formatINR(booking.taxAmount)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-navy-500">Discount {booking.coupon ? `(${booking.coupon.code})` : ""}</dt>
+                <dt className="text-navy-500">Coupon Discount {booking.coupon ? `(${booking.coupon.code})` : ""}</dt>
                 <dd className="font-medium text-brand-deep">- {formatINR(booking.discountAmount)}</dd>
               </div>
+              <div className="flex justify-between border-t border-navy-100 pt-2">
+                <dt className="text-navy-500">Original Booking Amount</dt>
+                <dd className="font-medium text-navy-900">{formatINR(booking.totalAmount + (booking.adminDiscount?.amount ?? 0))}</dd>
+              </div>
+              {booking.adminDiscount?.amount ? (
+                <div className="flex justify-between">
+                  <dt className="text-navy-500">Admin Discount</dt>
+                  <dd className="font-medium text-brand-deep">- {formatINR(booking.adminDiscount.amount)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between border-t border-navy-100 pt-2 text-base font-bold text-navy-900">
-                <dt>Total</dt>
+                <dt>Final Payable</dt>
                 <dd>{formatINR(booking.totalAmount)}</dd>
               </div>
             </dl>
+            <div className="mt-5 border-t border-navy-100 pt-4">
+              <h3 className="text-sm font-bold text-navy-900">Apply booking discount</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
+                <div>
+                  <Label htmlFor="booking-discount-type">Discount type</Label>
+                  <select
+                    id="booking-discount-type"
+                    value={discountType}
+                    onChange={(event) => setDiscountType(event.target.value as "AMOUNT" | "PERCENTAGE")}
+                    className="mt-1.5 h-11 w-full rounded-xl border border-navy-200 bg-white px-3 text-sm text-navy-900"
+                  >
+                    <option value="AMOUNT">Amount (₹)</option>
+                    <option value="PERCENTAGE">Percentage (%)</option>
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="booking-discount-value">{discountType === "AMOUNT" ? "Discount amount" : "Discount percentage"}</Label>
+                  <input
+                    id="booking-discount-value"
+                    type="number"
+                    min="0"
+                    max={discountType === "PERCENTAGE" ? "100" : "10000000"}
+                    step={discountType === "PERCENTAGE" ? "0.01" : "1"}
+                    value={discountValue}
+                    onChange={(event) => setDiscountValue(event.target.value)}
+                    placeholder="0"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-navy-200 bg-white px-3 text-sm text-navy-900"
+                  />
+                </div>
+                <Button onClick={handleDiscountSave} disabled={savingDiscount}>
+                  {savingDiscount ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  Apply
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-navy-400">Enter 0 to remove the current admin discount. The payable amount and balance due update automatically.</p>
+            </div>
           </Card>
 
           <Card className="p-6">

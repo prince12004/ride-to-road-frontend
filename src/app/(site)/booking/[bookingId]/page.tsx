@@ -168,7 +168,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               </div>
               {!!booking.discountAmount && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-navy-500">Discount</span>
+                  <span className="text-navy-500">Coupon discount</span>
                   <span className="font-medium text-brand-deep">- {formatINR(booking.discountAmount)}</span>
                 </div>
               )}
@@ -200,6 +200,16 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                 <div className="flex justify-between text-sm">
                   <span className="text-navy-500">Taxes</span>
                   <span className="font-medium text-navy-900">{formatINR(booking.taxAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm">
+                <span className="text-navy-500">Original booking amount</span>
+                <span className="font-medium text-navy-900">{formatINR(booking.totalAmount + (booking.adminDiscount?.amount ?? 0))}</span>
+              </div>
+              {!!booking.adminDiscount?.amount && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-navy-500">Admin discount</span>
+                  <span className="font-medium text-brand-deep">- {formatINR(booking.adminDiscount.amount)}</span>
                 </div>
               )}
               <div className="mt-1 flex justify-between border-t border-navy-200 pt-2 text-base font-bold text-navy-900">

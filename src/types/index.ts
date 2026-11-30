@@ -235,6 +235,7 @@ export interface Booking {
   additionalCharges: number;
   taxAmount: number;
   discountAmount: number;
+  adminDiscount?: { type: "AMOUNT" | "PERCENTAGE"; value: number; amount: number };
   totalAmount: number;
   /** Refundable deposit, already included in totalAmount. */
   securityDeposit?: number;
