@@ -437,7 +437,35 @@ export default function BookingDetailPage() {
                   Apply
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-navy-400">Enter 0 to remove the current admin discount. The payable amount and balance due update automatically.</p>
+              {(() => {
+                // Live preview — same rule as the backend: the refundable deposit is never discounted.
+                const before = booking.totalAmount + (booking.adminDiscount?.amount ?? 0);
+                const base = Math.max(0, before - (booking.securityDeposit ?? 0));
+                const v = Number(discountValue);
+                if (!discountValue.trim() || !Number.isFinite(v) || v < 0) return null;
+                const raw = discountType === "PERCENTAGE" ? Math.round((base * Math.min(v, 100)) / 100) : Math.round(v);
+                const discount = Math.min(raw, base);
+                return (
+                  <dl className="mt-3 grid gap-1 rounded-xl bg-navy-50 p-3 text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-navy-500">Original booking amount</dt>
+                      <dd className="font-medium text-navy-900">{formatINR(before)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-navy-500">Discount{discountType === "PERCENTAGE" ? ` (${Math.min(v, 100)}% of ${formatINR(base)})` : ""}</dt>
+                      <dd className="font-medium text-brand-deep">- {formatINR(discount)}</dd>
+                    </div>
+                    <div className="flex justify-between border-t border-navy-200 pt-1 font-bold text-navy-900">
+                      <dt>Final payable</dt>
+                      <dd>{formatINR(before - discount)}</dd>
+                    </div>
+                    {raw > base && <p className="text-xs text-amber-700">Capped at the rental charges — the security deposit can&apos;t be discounted.</p>}
+                  </dl>
+                );
+              })()}
+              <p className="mt-2 text-xs text-navy-400">
+                Preview updates as you type; click Apply to save. The refundable security deposit is never discounted. Enter 0 to remove the discount.
+              </p>
             </div>
           </Card>
 

@@ -55,6 +55,17 @@ function normalize(pathname: string) {
 }
 
 export async function middleware(request: NextRequest) {
+  // Booking needs a login first: Book Now → Login/Signup → booking details.
+  // No session cookie at all means "not logged in", so skip the page entirely.
+  // (A stale cookie still gets caught by BookingAuthGate on the page.)
+  const { pathname, search } = request.nextUrl;
+  if (pathname.startsWith("/book/") && !request.cookies.has("refreshToken")) {
+    const login = request.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = `?redirect=${encodeURIComponent(pathname + search)}`;
+    return NextResponse.redirect(login);
+  }
+
   const rules = await getRules();
   if (rules.size === 0) return NextResponse.next();
 

@@ -41,7 +41,9 @@ const RESEND_COOLDOWN_SECONDS = 30;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/dashboard";
+  // Only same-site paths: "/book/x?…" is fine, "https://…" or "//host" is not.
+  const requested = searchParams.get("redirect") ?? "";
+  const redirectTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/dashboard";
   const setSession = useAuthStore((s) => s.setSession);
 
   const [step, setStep] = useState<"mobile" | "otp">("mobile");
