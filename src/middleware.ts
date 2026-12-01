@@ -54,16 +54,28 @@ function normalize(pathname: string) {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
+/**
+ * Absolute URL on the public site for a redirect. Behind nginx, `request.url`
+ * / `nextUrl` carry the internal address (localhost:3000), so use the Host
+ * and X-Forwarded-Proto headers nginx forwards, then NEXT_PUBLIC_SITE_URL.
+ */
+function publicUrl(request: NextRequest, pathWithQuery: string) {
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const internal = !host || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(host);
+  if (!internal) {
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim() || request.nextUrl.protocol.replace(":", "");
+    return new URL(pathWithQuery, `${proto}://${host}`);
+  }
+  return new URL(pathWithQuery, process.env.NEXT_PUBLIC_SITE_URL || request.url);
+}
+
 export async function middleware(request: NextRequest) {
   // Booking needs a login first: Book Now → Login/Signup → booking details.
   // No session cookie at all means "not logged in", so skip the page entirely.
   // (A stale cookie still gets caught by BookingAuthGate on the page.)
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/book/") && !request.cookies.has("refreshToken")) {
-    const login = request.nextUrl.clone();
-    login.pathname = "/login";
-    login.search = `?redirect=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(login);
+    return NextResponse.redirect(publicUrl(request, `/login?redirect=${encodeURIComponent(pathname + search)}`));
   }
 
   const rules = await getRules();
@@ -74,11 +86,9 @@ export async function middleware(request: NextRequest) {
 
   if (/^https?:\/\//i.test(rule.to)) return NextResponse.redirect(rule.to, rule.statusCode);
 
-  const target = request.nextUrl.clone();
-  const [path, query] = rule.to.split("?");
-  target.pathname = path;
-  if (query) target.search = `?${query}`;
-  return NextResponse.redirect(target, rule.statusCode);
+  // Keep the visitor's query string unless the rule sets its own.
+  const target = rule.to.includes("?") ? rule.to : `${rule.to}${request.nextUrl.search}`;
+  return NextResponse.redirect(publicUrl(request, target), rule.statusCode);
 }
 
 export const config = {
