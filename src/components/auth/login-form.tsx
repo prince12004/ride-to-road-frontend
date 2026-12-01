@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -38,12 +39,18 @@ interface VerifyOtpResponse {
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
-export function LoginForm() {
+export function LoginForm({
+  redirectTo,
+  title = "Login / Sign up",
+  subtitle = "Enter your mobile number to continue with an OTP.",
+}: {
+  /** Where to go after login — already validated as a same-site path (see safeRedirect). */
+  redirectTo: string;
+  title?: string;
+  subtitle?: string;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  // Only same-site paths: "/book/x?…" is fine, "https://…" or "//host" is not.
-  const requested = searchParams.get("redirect") ?? "";
-  const redirectTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/dashboard";
+  const autoSubmitted = useRef(false);
   const setSession = useAuthStore((s) => s.setSession);
 
   const [step, setStep] = useState<"mobile" | "otp">("mobile");
@@ -68,6 +75,19 @@ export function LoginForm() {
     resolver: zodResolver(otpSchema),
     defaultValues: { otp: "", name: "" },
   });
+
+  // Returning users: submit as soon as all 6 digits are in (typed or pasted).
+  // New users still need to enter their name, so they press the button.
+  const otpValue = otpForm.watch("otp");
+  useEffect(() => {
+    if (step !== "otp" || isNewUser || submitting) return;
+    if (/^\d{6}$/.test(otpValue ?? "") && !autoSubmitted.current) {
+      autoSubmitted.current = true;
+      void otpForm.handleSubmit(onSubmitOtp)();
+    }
+    if ((otpValue ?? "").length < 6) autoSubmitted.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otpValue, step, isNewUser]);
 
   const requestOtp = async (mobileNumber: string) => {
     const res = await apiFetch<RequestOtpResponse>("/auth/request-otp", {
@@ -135,8 +155,9 @@ export function LoginForm() {
         title: `Welcome${res.data.user.name ? `, ${res.data.user.name}` : ""}!`,
         variant: "success",
       });
-      router.push(redirectTo);
+      router.replace(redirectTo);
     } catch (err) {
+      autoSubmitted.current = false; // editing a digit retries automatically
       toast({
         title: "Verification failed",
         description: err instanceof ApiClientError ? err.message : "Something went wrong. Please try again.",
@@ -152,8 +173,8 @@ export function LoginForm() {
       <Card className="w-full max-w-sm p-6 shadow-[0_30px_80px_-20px_rgba(8,19,26,0.15)] sm:p-8">
         {step === "mobile" ? (
           <>
-            <h1 className="font-display text-xl font-bold text-navy-900">Login / Sign up</h1>
-            <p className="mt-1 text-sm text-navy-500">Enter your mobile number to continue with an OTP.</p>
+            <h1 className="font-display text-xl font-bold text-navy-900">{title}</h1>
+            <p className="mt-1 text-sm text-navy-500">{subtitle}</p>
             <form onSubmit={mobileForm.handleSubmit(onSubmitMobile)} className="mt-6 space-y-4">
               <div>
                 <Label>Mobile Number</Label>
@@ -176,6 +197,7 @@ export function LoginForm() {
                 {submitting ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
                 Send OTP
               </Button>
+              <p className="text-center text-xs text-navy-400">New to Ride to Road? The same step creates your account.</p>
             </form>
           </>
         ) : (
@@ -242,6 +264,17 @@ export function LoginForm() {
           </>
         )}
       </Card>
+      <p className="mt-4 max-w-sm text-center text-xs leading-relaxed text-navy-400">
+        By continuing you agree to our{" "}
+        <Link href="/terms-and-conditions" className="font-semibold text-navy-600 underline underline-offset-2 hover:text-navy-900">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy-policy" className="font-semibold text-navy-600 underline underline-offset-2 hover:text-navy-900">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }

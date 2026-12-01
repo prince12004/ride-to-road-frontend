@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { loginHref } from "@/lib/login-redirect";
 import { CalendarClock, LayoutDashboard, LogIn, LogOut, Menu, Phone, UserRound, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { WhatsappIcon } from "@/components/brand/social-icons";
@@ -24,9 +26,20 @@ function initials(name?: string, mobile?: string) {
   return mobile?.slice(-2) ?? "RR";
 }
 
+/** /login link that brings the visitor back to the page they're on. */
+function useLoginHref() {
+  const pathname = usePathname();
+  const [href, setHref] = useState("/login");
+  useEffect(() => {
+    setHref(loginHref(`${pathname}${window.location.search}`));
+  }, [pathname]);
+  return href;
+}
+
 function UserMenu() {
   const { user, clearSession, isHydrated } = useAuthStore();
   const [open, setOpen] = useState(false);
+  const loginLink = useLoginHref();
 
   const handleLogout = async () => {
     try {
@@ -45,7 +58,7 @@ function UserMenu() {
   if (!user) {
     return (
       <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
-        <Link href="/login">
+        <Link href={loginLink}>
           <LogIn className="size-4" /> Login
         </Link>
       </Button>
@@ -111,6 +124,7 @@ function UserMenu() {
 export function Navbar() {
   const { user, clearSession } = useAuthStore();
   const [open, setOpen] = useState(false);
+  const loginLink = useLoginHref();
   const [scrolled, setScrolled] = useState(false);
 
   const handleMobileLogout = async () => {
@@ -225,7 +239,7 @@ export function Navbar() {
                 </>
               ) : (
                 <Button asChild variant="lime" size="lg">
-                  <Link href="/login" onClick={() => setOpen(false)}>
+                  <Link href={loginLink} onClick={() => setOpen(false)}>
                     <LogIn /> Login / Sign Up
                   </Link>
                 </Button>

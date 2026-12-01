@@ -7,6 +7,7 @@ import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { DASHBOARD_NAV_ITEMS, DashboardNavLinks } from "@/components/dashboard/nav-links";
 import { apiFetch } from "@/lib/api";
+import { loginHref } from "@/lib/login-redirect";
 import { useAuthStore } from "@/store/auth-store";
 import { whatsappLink } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
@@ -62,9 +63,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (isHydrated && !user) {
-      router.push("/login?redirect=/dashboard");
+      router.push(loginHref(`${pathname}${window.location.search}`));
     }
-  }, [isHydrated, user, router]);
+  }, [isHydrated, user, router, pathname]);
 
   useEffect(() => {
     setDrawerOpen(false);
