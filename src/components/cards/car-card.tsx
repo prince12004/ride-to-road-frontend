@@ -76,7 +76,7 @@ export function CarCard({ car, searchQuery = "" }: { car: Car; searchQuery?: str
               </Button>
             ) : (
               <Button asChild variant="lime" size="sm" className="h-11 flex-1 sm:h-9">
-                <Link href={`/book/${car.slug}${searchQuery}`}>Book Now</Link>
+                <Link href={`/book/${car.slug}${searchQuery}`} prefetch={false}>Book Now</Link>
               </Button>
             )}
           </div>

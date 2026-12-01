@@ -223,7 +223,7 @@ export default async function CarDetailPage({ params, searchParams }: CarDetailP
                 </dl>
 
                 <Button asChild size="lg" className="mt-6 w-full">
-                  <Link href={isBookable ? `/book/${car.slug}${searchQuery}` : "#"} aria-disabled={!isBookable}>
+                  <Link href={isBookable ? `/book/${car.slug}${searchQuery}` : "#"} prefetch={false} aria-disabled={!isBookable}>
                     {isBookable ? "Book Now" : "Currently Unavailable"} <ArrowRight />
                   </Link>
                 </Button>
@@ -247,7 +247,7 @@ export default async function CarDetailPage({ params, searchParams }: CarDetailP
             </p>
           </div>
           <Button asChild size="lg">
-            <Link href={`/book/${car.slug}${searchQuery}`}>Book Now</Link>
+            <Link href={`/book/${car.slug}${searchQuery}`} prefetch={false}>Book Now</Link>
           </Button>
         </div>
       )}

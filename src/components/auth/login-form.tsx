@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -53,7 +52,6 @@ export function LoginForm({
   title?: string;
   subtitle?: string;
 }) {
-  const router = useRouter();
   const autoSubmitted = useRef(false);
   const setSession = useAuthStore((s) => s.setSession);
 
@@ -62,6 +60,8 @@ export function LoginForm({
   const [isNewUser, setIsNewUser] = useState(false);
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Set once the OTP is accepted: the form stays locked while the next page loads.
+  const [signedIn, setSignedIn] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
@@ -140,6 +140,7 @@ export function LoginForm({
   };
 
   const onSubmitOtp = async (values: OtpValues) => {
+    if (signedIn) return; // already verified; the code is single-use
     if (isNewUser && !values.name?.trim()) {
       otpForm.setError("name", { message: "Please enter your name" });
       return;
@@ -155,11 +156,17 @@ export function LoginForm({
         }),
       });
       setSession(res.data.user, res.data.accessToken);
+      setSignedIn(true);
       toast({
         title: `Welcome${res.data.user.name ? `, ${res.data.user.name}` : ""}!`,
         variant: "success",
       });
-      router.replace(redirectTo);
+      // Full page load, not router.replace: in production the client router
+      // may have cached the logged-out "/book/… → /login" redirect from when
+      // Book Now was clicked, and a soft navigation would replay it and leave
+      // the user stuck here. A real request carries the new session cookie.
+      window.location.replace(redirectTo);
+      return; // keep the button locked + spinning until the booking page loads
     } catch (err) {
       autoSubmitted.current = false; // editing a digit retries automatically
       toast({
@@ -167,9 +174,8 @@ export function LoginForm({
         description: err instanceof ApiClientError ? err.message : "Something went wrong. Please try again.",
         variant: "error",
       });
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   return (
@@ -272,9 +278,9 @@ export function LoginForm({
                   )}
                 </div>
               )}
-              <Button type="submit" size="lg" className="h-14 w-full text-base" disabled={submitting}>
-                {submitting ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-                Verify &amp; Continue
+              <Button type="submit" size="lg" className="h-14 w-full text-base" disabled={submitting || signedIn}>
+                {submitting || signedIn ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                {signedIn ? "Signed in — taking you there…" : submitting ? "Verifying…" : "Verify & Continue"}
               </Button>
             </form>
 
