@@ -47,14 +47,14 @@ export function BookingLoginSummary({ car, context }: { car: CarDetail; context:
   const price = car.pricePerHour ? `${formatINR(car.pricePerHour)}/hr` : `${formatINR(car.pricePerDay)}/day`;
 
   return (
-    <div className="w-full max-w-sm">
-      <Link href={context.carHref} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-500 hover:text-navy-900">
-        <ArrowLeft className="size-3.5" /> Back to {car.name}
+    <div className="w-full">
+      <Link href={context.carHref} className="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-navy-500 hover:text-navy-900">
+        <ArrowLeft className="size-4" /> Back to {car.name}
       </Link>
 
-      <div className="mt-3 rounded-3xl border border-navy-100 bg-white p-3 shadow-[0_18px_40px_-30px_rgba(14,29,38,0.45)]">
+      <div className="mt-2 rounded-3xl border border-navy-100 bg-white p-3.5 shadow-[0_18px_40px_-30px_rgba(14,29,38,0.45)] sm:p-4">
         <div className="flex items-center gap-3">
-          <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-2xl bg-navy-50">
+          <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-2xl bg-navy-50 sm:w-24">
             {car.image && <Image src={car.image} alt={car.imageAlt || car.name} fill sizes="96px" className="object-cover" />}
           </div>
           <div className="min-w-0">
@@ -85,7 +85,7 @@ export function BookingLoginSummary({ car, context }: { car: CarDetail; context:
           </ul>
         )}
 
-        <p className="mt-3 flex items-center gap-1.5 rounded-2xl bg-lime/15 px-3 py-2 text-xs font-medium text-brand-deep">
+        <p className="mt-3 hidden items-center gap-1.5 rounded-2xl bg-lime/15 px-3 py-2 text-xs font-medium text-brand-deep sm:flex">
           <Check className="size-3.5 shrink-0" /> Your car{pickup ? " and dates are" : " is"} saved — you&apos;ll continue right after login.
         </p>
       </div>

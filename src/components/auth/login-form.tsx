@@ -15,6 +15,7 @@ import { OtpInput } from "@/components/auth/otp-input";
 import { apiFetch, ApiClientError } from "@/lib/api";
 import { toast } from "@/store/toast-store";
 import { useAuthStore } from "@/store/auth-store";
+import { cn } from "@/lib/utils";
 
 const mobileSchema = z.object({
   mobile: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
@@ -41,11 +42,14 @@ const RESEND_COOLDOWN_SECONDS = 30;
 
 export function LoginForm({
   redirectTo,
+  eyebrow,
   title = "Login / Sign up",
   subtitle = "Enter your mobile number to continue with an OTP.",
 }: {
   /** Where to go after login — already validated as a same-site path (see safeRedirect). */
   redirectTo: string;
+  /** Small label above the title, e.g. "Step 1 of 3". */
+  eyebrow?: string;
   title?: string;
   subtitle?: string;
 }) {
@@ -170,34 +174,48 @@ export function LoginForm({
 
   return (
     <div className="flex w-full flex-col items-center">
-      <Card className="w-full max-w-sm p-6 shadow-[0_30px_80px_-20px_rgba(8,19,26,0.15)] sm:p-8">
+      {/* Phones: flat and full-width. Tablet/desktop: a card. */}
+      <Card className="w-full border-0 bg-transparent p-0 sm:border sm:bg-white sm:p-8 sm:shadow-[0_30px_80px_-24px_rgba(8,19,26,0.18)] lg:p-9">
         {step === "mobile" ? (
           <>
-            <h1 className="font-display text-xl font-bold text-navy-900">{title}</h1>
-            <p className="mt-1 text-sm text-navy-500">{subtitle}</p>
-            <form onSubmit={mobileForm.handleSubmit(onSubmitMobile)} className="mt-6 space-y-4">
+            {eyebrow && <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-deep">{eyebrow}</p>}
+            <h1 className={cn("text-balance font-display text-[26px] font-extrabold leading-tight tracking-tight text-navy-950 sm:text-[28px]", eyebrow && "mt-2")}>
+              {title}
+            </h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-navy-500">{subtitle}</p>
+            <form onSubmit={mobileForm.handleSubmit(onSubmitMobile)} className="mt-7 space-y-5" noValidate>
               <div>
-                <Label>Mobile Number</Label>
-                <div className="mt-1.5 flex h-12 items-stretch overflow-hidden rounded-2xl border border-navy-200 focus-within:border-navy-900 focus-within:ring-2 focus-within:ring-lime">
-                  <span className="flex items-center bg-navy-50 px-3 text-sm font-semibold text-navy-500">+91</span>
+                <Label htmlFor="login-mobile">Mobile number</Label>
+                <div
+                  className={cn(
+                    "mt-2 flex h-14 items-stretch overflow-hidden rounded-2xl border bg-white transition-shadow focus-within:border-navy-900 focus-within:ring-2 focus-within:ring-lime",
+                    mobileForm.formState.errors.mobile ? "border-red-400" : "border-navy-200",
+                  )}
+                >
+                  <span className="flex items-center border-r border-navy-100 bg-navy-50 px-4 text-base font-semibold text-navy-700">+91</span>
+                  {/* 16px text: smaller fonts make iOS Safari zoom the page on focus. */}
                   <input
-                    className="w-full border-0 bg-transparent px-3 text-sm font-medium text-navy-900 outline-none placeholder:text-navy-400"
+                    id="login-mobile"
+                    className="w-full min-w-0 border-0 bg-transparent px-4 text-base font-semibold tracking-wide text-navy-900 outline-none placeholder:font-medium placeholder:tracking-normal placeholder:text-navy-300"
                     placeholder="98765 43210"
+                    type="tel"
                     inputMode="numeric"
+                    autoComplete="tel-national"
                     maxLength={10}
                     autoFocus
+                    aria-invalid={Boolean(mobileForm.formState.errors.mobile)}
                     {...mobileForm.register("mobile")}
                   />
                 </div>
                 {mobileForm.formState.errors.mobile && (
-                  <p className="mt-1 text-xs text-red-600">{mobileForm.formState.errors.mobile.message}</p>
+                  <p className="mt-1.5 text-sm text-red-600">{mobileForm.formState.errors.mobile.message}</p>
                 )}
               </div>
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+              <Button type="submit" size="lg" className="h-14 w-full text-base" disabled={submitting}>
                 {submitting ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
                 Send OTP
               </Button>
-              <p className="text-center text-xs text-navy-400">New to Ride to Road? The same step creates your account.</p>
+              <p className="text-balance text-center text-sm text-navy-500">New here? This same step creates your account.</p>
             </form>
           </>
         ) : (
@@ -205,13 +223,13 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setStep("mobile")}
-              className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-navy-500 hover:text-navy-900"
+              className="-ml-1 mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-navy-500 hover:text-navy-900"
             >
-              <ArrowLeft className="size-3.5" /> Change number
+              <ArrowLeft className="size-4" /> Change number
             </button>
-            <h1 className="font-display text-xl font-bold text-navy-900">Verify OTP</h1>
-            <p className="mt-1 text-sm text-navy-500">
-              Sent to <span className="font-semibold text-navy-900">+91 {mobile}</span>
+            <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-navy-950 sm:text-[28px]">Enter the OTP</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-navy-500">
+              We sent a 6-digit code to <span className="whitespace-nowrap font-semibold text-navy-900">+91 {mobile}</span>
             </p>
 
             {devOtp && (
@@ -223,10 +241,10 @@ export function LoginForm({
               </div>
             )}
 
-            <form onSubmit={otpForm.handleSubmit(onSubmitOtp)} className="mt-6 space-y-4">
+            <form onSubmit={otpForm.handleSubmit(onSubmitOtp)} className="mt-7 space-y-5" noValidate>
               <div>
-                <Label>OTP</Label>
-                <div className="mt-1.5">
+                <Label>One-time password</Label>
+                <div className="mt-2">
                   <OtpInput
                     value={otpForm.watch("otp") || ""}
                     onChange={(v) => otpForm.setValue("otp", v, { shouldValidate: true })}
@@ -235,19 +253,26 @@ export function LoginForm({
                   />
                 </div>
                 {otpForm.formState.errors.otp && (
-                  <p className="mt-1 text-xs text-red-600">{otpForm.formState.errors.otp.message}</p>
+                  <p className="mt-1.5 text-sm text-red-600">{otpForm.formState.errors.otp.message}</p>
                 )}
               </div>
               {isNewUser && (
                 <div>
-                  <Label>Your Name</Label>
-                  <Input className="mt-1.5" placeholder="Full name" {...otpForm.register("name")} />
+                  <Label htmlFor="login-name">Your name</Label>
+                  <p className="mt-0.5 text-xs text-navy-400">First time here — tell us what to call you.</p>
+                  <Input
+                    id="login-name"
+                    className="mt-2 h-14 text-base"
+                    placeholder="Full name"
+                    autoComplete="name"
+                    {...otpForm.register("name")}
+                  />
                   {otpForm.formState.errors.name && (
-                    <p className="mt-1 text-xs text-red-600">{otpForm.formState.errors.name.message}</p>
+                    <p className="mt-1.5 text-sm text-red-600">{otpForm.formState.errors.name.message}</p>
                   )}
                 </div>
               )}
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+              <Button type="submit" size="lg" className="h-14 w-full text-base" disabled={submitting}>
                 {submitting ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
                 Verify &amp; Continue
               </Button>
@@ -257,14 +282,14 @@ export function LoginForm({
               type="button"
               onClick={onResend}
               disabled={cooldown > 0 || submitting}
-              className="mt-4 w-full text-center text-xs font-semibold text-navy-500 hover:text-navy-900 disabled:opacity-50"
+              className="mt-3 min-h-11 w-full text-center text-sm font-semibold text-navy-500 hover:text-navy-900 disabled:opacity-60"
             >
               {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
             </button>
           </>
         )}
       </Card>
-      <p className="mt-4 max-w-sm text-center text-xs leading-relaxed text-navy-400">
+      <p className="mt-5 text-balance text-center text-xs leading-relaxed text-navy-400">
         By continuing you agree to our{" "}
         <Link href="/terms-and-conditions" className="font-semibold text-navy-600 underline underline-offset-2 hover:text-navy-900">
           Terms

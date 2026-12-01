@@ -151,8 +151,9 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b border-transparent bg-white/90 backdrop-blur-xl transition-[box-shadow,border-color] duration-300",
-        scrolled && "border-navy-100/80 shadow-[0_10px_30px_-18px_rgba(14,29,38,0.35)]",
+        // Solid white so page content never shows through; hairline + soft shadow once scrolled.
+        "sticky top-0 z-40 border-b border-transparent bg-white transition-[box-shadow,border-color] duration-300",
+        scrolled && "border-navy-100 shadow-[0_8px_24px_-16px_rgba(14,29,38,0.35)]",
       )}
     >
       <div className="container flex h-16 items-center justify-between gap-4 sm:h-[72px]">

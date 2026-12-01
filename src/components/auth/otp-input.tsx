@@ -48,7 +48,7 @@ export function OtpInput({
   };
 
   return (
-    <div className="flex justify-between gap-2" onPaste={handlePaste}>
+    <div className="grid grid-cols-6 gap-2 sm:gap-2.5" onPaste={handlePaste}>
       {digits.map((digit, i) => (
         <input
           key={i}
@@ -60,10 +60,12 @@ export function OtpInput({
           onKeyDown={(e) => handleKeyDown(i, e)}
           autoFocus={autoFocus && i === 0}
           inputMode="numeric"
+          // Lets phones offer the SMS code as an autofill suggestion.
+          autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={1}
           aria-label={`Digit ${i + 1}`}
           className={cn(
-            "h-12 w-full rounded-2xl border text-center text-lg font-bold text-navy-900 outline-none transition-colors focus-visible:border-navy-900 focus-visible:ring-2 focus-visible:ring-lime",
+            "h-14 w-full min-w-0 rounded-2xl border bg-white text-center text-xl font-bold text-navy-900 outline-none transition-colors focus-visible:border-navy-900 focus-visible:ring-2 focus-visible:ring-lime",
             hasError ? "border-red-400" : "border-navy-200",
           )}
         />
