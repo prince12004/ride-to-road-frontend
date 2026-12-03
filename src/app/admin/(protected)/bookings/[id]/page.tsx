@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { BadgeCheck, ExternalLink, Loader2, MessageCircle, Printer, Save, XCircle } from "lucide-react";
+import { BadgeCheck, ExternalLink, Loader2, MessageCircle, Printer, ReceiptText, Save, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PageHeader } from "@/components/admin/page-header";
 import { PaymentCollectionCard } from "@/components/admin/payment-collection";
 import { ExtendBookingCard } from "@/components/admin/extend-booking";
+import { ChallanCard, DamageCard, DepositRefundCard, KmAdjustmentCard, TripRouteEditor } from "@/components/admin/booking-settlement";
 import { CloseBookingCard, ClosureDetails, CustomerDocumentsCard, DeleteBookingButton, EditBookingButton } from "@/components/admin/booking-manage";
+import { siteConfig } from "@/config/site";
 import { useAdminAuthStore } from "@/store/admin-auth-store";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/admin/status-badge";
 import { apiFetch, ApiClientError } from "@/lib/api";
@@ -231,6 +233,26 @@ export default function BookingDetailPage() {
         description={`Created ${fmtDateTime(booking.createdAt)} · Source: ${booking.source === "ADMIN_OFFLINE" ? "Offline (Admin)" : "Online"}`}
         action={
           <div className="flex flex-wrap gap-2">
+            {booking.status === "COMPLETED" && (
+              <>
+                <Button asChild>
+                  <Link href={`/admin/bookings/${booking._id}/invoice`} target="_blank">
+                    <ReceiptText className="size-4" /> Final Invoice
+                  </Link>
+                </Button>
+                <Button asChild variant="whatsapp">
+                  <a
+                    href={`https://wa.me/91${booking.mobile}?text=${encodeURIComponent(
+                      `Hi ${booking.customerName}, your Ride to Road booking ${booking.bookingId} is complete. Download your final invoice (log in with this mobile number): ${siteConfig.url}/invoice/${booking.bookingId}`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle className="size-4" /> Send Invoice
+                  </a>
+                </Button>
+              </>
+            )}
             <Button asChild variant="outline">
               <Link href={`/admin/bookings/${booking._id}/print`} target="_blank">
                 <Printer className="size-4" /> Print / PDF
@@ -302,14 +324,7 @@ export default function BookingDetailPage() {
                 <dt className="text-navy-400">Return</dt>
                 <dd className="font-semibold text-navy-900">{fmtDateTime(booking.dropDate)}</dd>
               </div>
-              <div>
-                <dt className="text-navy-400">Source</dt>
-                <dd className="font-semibold text-navy-900">{booking.tripFrom || <span className="font-normal text-navy-400">Not set — use Edit</span>}</dd>
-              </div>
-              <div>
-                <dt className="text-navy-400">Destination</dt>
-                <dd className="font-semibold text-navy-900">{booking.tripTo || <span className="font-normal text-navy-400">Not set — use Edit</span>}</dd>
-              </div>
+              <TripRouteEditor booking={booking} onSaved={load} />
               <div>
                 <dt className="text-navy-400">Duration</dt>
                 <dd className="font-semibold text-navy-900">{formatDuration(booking.durationHours)}</dd>
@@ -388,6 +403,18 @@ export default function BookingDetailPage() {
                 <dt className="text-navy-500">Coupon Discount {booking.coupon ? `(${booking.coupon.code})` : ""}</dt>
                 <dd className="font-medium text-brand-deep">- {formatINR(booking.discountAmount)}</dd>
               </div>
+              {!!summary?.damageTotal && (
+                <div className="flex justify-between">
+                  <dt className="text-navy-500">Damage Charges</dt>
+                  <dd className="font-medium text-navy-900">{formatINR(summary.damageTotal)}</dd>
+                </div>
+              )}
+              {!!summary?.challanTotal && (
+                <div className="flex justify-between">
+                  <dt className="text-navy-500">Challan Charges</dt>
+                  <dd className="font-medium text-navy-900">{formatINR(summary.challanTotal)}</dd>
+                </div>
+              )}
               <div className="flex justify-between border-t border-navy-100 pt-2">
                 <dt className="text-navy-500">Original Booking Amount</dt>
                 <dd className="font-medium text-navy-900">{formatINR(booking.totalAmount + (booking.adminDiscount?.amount ?? 0))}</dd>
@@ -402,6 +429,12 @@ export default function BookingDetailPage() {
                 <dt>Final Payable</dt>
                 <dd>{formatINR(booking.totalAmount)}</dd>
               </div>
+              {booking.depositRefund && (
+                <div className="flex justify-between">
+                  <dt className="text-navy-500">Deposit refunded to customer</dt>
+                  <dd className="font-medium text-brand-deep">{formatINR(booking.depositRefund.amount)}</dd>
+                </div>
+              )}
             </dl>
             <div className="mt-5 border-t border-navy-100 pt-4">
               <h3 className="text-sm font-bold text-navy-900">Apply booking discount</h3>
@@ -440,7 +473,7 @@ export default function BookingDetailPage() {
               {(() => {
                 // Live preview — same rule as the backend: the refundable deposit is never discounted.
                 const before = booking.totalAmount + (booking.adminDiscount?.amount ?? 0);
-                const base = Math.max(0, before - (booking.securityDeposit ?? 0));
+                const base = Math.max(0, before - (booking.securityDeposit ?? 0) - (summary?.damageTotal ?? 0) - (summary?.challanTotal ?? 0));
                 const v = Number(discountValue);
                 if (!discountValue.trim() || !Number.isFinite(v) || v < 0) return null;
                 const raw = discountType === "PERCENTAGE" ? Math.round((base * Math.min(v, 100)) / 100) : Math.round(v);
@@ -464,7 +497,7 @@ export default function BookingDetailPage() {
                 );
               })()}
               <p className="mt-2 text-xs text-navy-400">
-                Preview updates as you type; click Apply to save. The refundable security deposit is never discounted. Enter 0 to remove the discount.
+                Preview updates as you type; click Apply to save. The security deposit, damage and challan amounts are never discounted. Enter 0 to remove the discount.
               </p>
             </div>
           </Card>
@@ -576,6 +609,12 @@ export default function BookingDetailPage() {
               )}
           </Card>
 
+          <DamageCard booking={booking} onSaved={load} />
+
+          <ChallanCard booking={booking} onSaved={load} />
+
+          {summary && <DepositRefundCard key={`dep-${booking.totalAmount}`} booking={booking} summary={summary} onSaved={load} />}
+
           <PaymentCollectionCard booking={booking} onRecorded={load} />
 
           <CustomerDocumentsCard customer={customer} booking={booking} />
@@ -634,11 +673,13 @@ export default function BookingDetailPage() {
 
           {EXTENDABLE.includes(booking.status) && <ExtendBookingCard key={booking.dropDate} booking={booking} onExtended={load} />}
 
+          {summary && <KmAdjustmentCard key={`km-${booking.kmAdjustment?.km ?? 0}`} booking={booking} summary={summary} onSaved={load} />}
+
           {EXTENDABLE.includes(booking.status) && summary && (
-            <CloseBookingCard key={`close-${booking.totalAmount}`} booking={booking} summary={summary} onClosed={load} />
+            <CloseBookingCard key={`close-${booking.totalAmount}-${booking.kmAdjustment?.km ?? 0}`} booking={booking} summary={summary} onClosed={load} />
           )}
 
-          {booking.closure && <ClosureDetails closure={booking.closure} />}
+          {booking.closure && <ClosureDetails closure={booking.closure} adjustment={booking.kmAdjustment?.km} />}
 
           {!!booking.extensions?.length && (
             <Card className="p-6">

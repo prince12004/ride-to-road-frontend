@@ -409,15 +409,17 @@ export function CloseBookingCard({ booking, summary, onClosed }: { booking: Admi
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const driven = mode === "odometer" ? (start !== "" && end !== "" ? Number(end) - Number(start) : NaN) : km !== "" ? Number(km) : NaN;
-  const extraKm = Number.isFinite(driven) ? Math.max(0, Math.round(driven) - summary.includedKm) : 0;
+  const entered = mode === "odometer" ? (start !== "" && end !== "" ? Number(end) - Number(start) : NaN) : km !== "" ? Number(km) : NaN;
+  const adjustment = booking.kmAdjustment?.km ?? 0;
+  const driven = entered;
+  const extraKm = Number.isFinite(driven) ? Math.max(0, Math.round(driven) + adjustment - summary.includedKm) : 0;
   const extraCharge = Math.round(extraKm * summary.extraKmRate);
   const otherNum = other === "" ? 0 : Number(other);
   const newTotal = booking.totalAmount + extraCharge + (Number.isFinite(otherNum) ? otherNum : 0);
   const balanceAfter = Math.max(0, newTotal - summary.amountReceived);
 
   const close = async () => {
-    if (!Number.isFinite(driven) || driven < 0) return setError(mode === "odometer" ? "Enter valid start and end odometer readings." : "Enter the km driven.");
+    if (!Number.isFinite(entered) || entered < 0) return setError(mode === "odometer" ? "Enter valid start and end odometer readings." : "Enter the km driven.");
     if (!Number.isInteger(otherNum) || otherNum < 0) return setError("Other charges must be a whole, non-negative amount.");
     if (!confirm(`Close booking ${booking.bookingId}?\n\n${Math.round(driven)} km driven, ${extraKm} extra km = ${formatINR(extraCharge)}\nNew total ${formatINR(newTotal)} · balance ${formatINR(balanceAfter)}`)) return;
     setError("");
@@ -427,6 +429,7 @@ export function CloseBookingCard({ booking, summary, onClosed }: { booking: Admi
         method: "POST",
         body: JSON.stringify({
           ...(mode === "odometer" ? { odometerStart: Number(start), odometerEnd: Number(end) } : { kmDriven: Number(km) }),
+          // The server applies the km adjustment itself.
           otherCharges: otherNum || undefined,
           otherChargesNote: otherNote.trim() || undefined,
           closedAt: closedAt ? new Date(closedAt).toISOString() : undefined,
@@ -497,6 +500,15 @@ export function CloseBookingCard({ booking, summary, onClosed }: { booking: Admi
         </div>
       </div>
       <dl className="mt-3 space-y-1 rounded-2xl bg-navy-50 p-4 text-sm">
+        {adjustment !== 0 && (
+          <div className="flex justify-between">
+            <dt className="text-navy-500">KM adjustment</dt>
+            <dd className="font-semibold text-navy-900">
+              {adjustment > 0 ? "+" : ""}
+              {adjustment} km
+            </dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-navy-500">KM driven</dt>
           <dd className="font-semibold text-navy-900">{Number.isFinite(driven) && driven >= 0 ? `${Math.round(driven)} km` : "—"}</dd>
@@ -523,13 +535,14 @@ export function CloseBookingCard({ booking, summary, onClosed }: { booking: Admi
   );
 }
 
-export function ClosureDetails({ closure }: { closure: NonNullable<AdminBookingDetail["closure"]> }) {
+export function ClosureDetails({ closure, adjustment = 0 }: { closure: NonNullable<AdminBookingDetail["closure"]>; adjustment?: number }) {
   const rows: [string, string][] = [
     ["Closed on", formatDateTimeIST(closure.closedAt)],
     ...(closure.odometerStart != null && closure.odometerEnd != null
       ? ([["Odometer", `${closure.odometerStart} → ${closure.odometerEnd}`]] as [string, string][])
       : []),
     ["KM driven", `${closure.kmDriven} km (${closure.includedKm} included)`],
+    ...(adjustment ? ([["KM adjustment", `${adjustment > 0 ? "+" : ""}${adjustment} km`]] as [string, string][]) : []),
     ["Extra km charge", `${closure.extraKm} km · ${formatINR(closure.extraKmCharge)}`],
     ...(closure.otherCharges
       ? ([["Other charges", `${formatINR(closure.otherCharges)}${closure.otherChargesNote ? ` (${closure.otherChargesNote})` : ""}`]] as [string, string][])

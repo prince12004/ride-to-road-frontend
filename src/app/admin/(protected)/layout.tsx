@@ -46,7 +46,7 @@ export default function ProtectedAdminLayout({ children }: { children: React.Rea
   }
 
   // Printable pages (booking form) render without the admin chrome.
-  if (pathname.endsWith("/print")) return <>{children}</>;
+  if (pathname.endsWith("/print") || pathname.endsWith("/invoice")) return <>{children}</>;
 
   return (
     <div className="min-h-screen">

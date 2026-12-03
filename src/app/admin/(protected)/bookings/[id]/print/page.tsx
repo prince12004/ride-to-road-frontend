@@ -141,6 +141,8 @@ export default function BookingPrintPage() {
     ...(b.closure?.otherCharges
       ? ([[`Other charges${b.closure.otherChargesNote ? ` — ${b.closure.otherChargesNote}` : ""}`, b.closure.otherCharges]] as [string, number][])
       : []),
+    ...(b.damages ?? []).map((d): [string, number] => [`Damage — ${d.partyDescription}`, d.amount]),
+    ...(b.challans ?? []).map((ch): [string, number] => [`Challan ${ch.challanNumber} dated ${new Date(ch.challanDate).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`, ch.amount]),
     ...(b.taxAmount ? ([["Tax", b.taxAmount]] as [string, number][]) : []),
     ...(b.discountAmount ? ([[`Discount${b.coupon ? ` (${b.coupon.code})` : ""}`, -b.discountAmount]] as [string, number][]) : []),
     ...(b.adminDiscount?.amount ? ([["Admin discount", -b.adminDiscount.amount]] as [string, number][]) : []),
@@ -293,6 +295,16 @@ export default function BookingPrintPage() {
             <Field label="Online received" value={formatINR(s.onlineReceived)} />
             <Field label="Total paid" value={formatINR(s.amountReceived)} />
             <Field label="Balance due" value={<b>{formatINR(s.balanceDue)}</b>} />
+            {b.depositRefund && (
+              <>
+                <Field
+                  label="Deposit refunded"
+                  value={`${formatINR(b.depositRefund.amount)} (${b.depositRefund.mode === "CASH" ? "Cash" : "Online"}${b.depositRefund.reference ? `, ref ${b.depositRefund.reference}` : ""})`}
+                />
+                <Field label="Deposit retained" value={formatINR(s.depositRetained ?? 0)} />
+              </>
+            )}
+            {b.kmAdjustment && <Field label="KM adjustment" value={`${b.kmAdjustment.km > 0 ? "+" : ""}${b.kmAdjustment.km} km — ${b.kmAdjustment.reason}`} />}
           </div>
           {collections.length > 0 && (
             <div className="mt-2">

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, MapPin, MessageCircle, UserRound } from "lucide-react";
+import { CalendarDays, MapPin, MessageCircle, ReceiptText, UserRound } from "lucide-react";
 import { serverFetch, ApiClientError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -161,6 +161,20 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               )}
             </dl>
 
+            {booking.status === "COMPLETED" && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lime/60 bg-lime/10 p-4">
+                <div>
+                  <p className="font-display text-sm font-bold text-navy-900">Your final invoice is ready</p>
+                  <p className="text-xs text-navy-500">View or download it as a PDF.</p>
+                </div>
+                <Button asChild>
+                  <Link href={`/invoice/${booking.bookingId}`}>
+                    <ReceiptText className="size-4" /> Final Invoice
+                  </Link>
+                </Button>
+              </div>
+            )}
+
             <div className="mt-5 rounded-2xl bg-navy-50 p-4">
               <div className="flex justify-between text-sm">
                 <span className="text-navy-500">Car Rental Price</span>
@@ -190,6 +204,20 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                   <span className="font-medium text-navy-900">{formatINR(booking.closure.otherCharges)}</span>
                 </div>
               )}
+              {booking.damages?.map((d) => (
+                <div key={d._id} className="flex justify-between gap-3 text-sm">
+                  <span className="text-navy-500">Damage — {d.partyDescription}</span>
+                  <span className="font-medium text-navy-900">{formatINR(d.amount)}</span>
+                </div>
+              ))}
+              {booking.challans?.map((c) => (
+                <div key={c._id} className="flex justify-between gap-3 text-sm">
+                  <span className="text-navy-500">
+                    Challan {c.challanNumber} ({new Date(c.challanDate).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })})
+                  </span>
+                  <span className="font-medium text-navy-900">{formatINR(c.amount)}</span>
+                </div>
+              ))}
               {!!booking.securityDeposit && (
                 <div className="flex justify-between text-sm">
                   <span className="text-navy-500">Security Deposit (refundable)</span>
@@ -221,6 +249,12 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                   {booking.payment.method ? PAYMENT_METHOD_LABELS[booking.payment.method] : "—"} · {PAYMENT_STATUS_LABELS[booking.payment.status] ?? booking.payment.status}
                 </span>
               </p>
+              {booking.depositRefund && (
+                <p className="mt-1 text-xs text-navy-500">
+                  Security deposit refunded: <span className="font-semibold text-navy-900">{formatINR(booking.depositRefund.amount)}</span> of{" "}
+                  {formatINR(booking.securityDeposit ?? 0)}
+                </p>
+              )}
               {summary && summary.amountReceived > 0 && (
                 <p className="mt-1 text-xs text-navy-500">
                   Received {formatINR(summary.amountReceived)} · Balance due{" "}

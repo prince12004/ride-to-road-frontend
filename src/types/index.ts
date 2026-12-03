@@ -190,7 +190,73 @@ export interface BookingClosure {
 }
 
 /** Figures computed by the API for a booking — the single source for every screen and the PDF. */
+export interface BookingDamage {
+  _id: string;
+  partyDescription: string;
+  amount: number;
+  createdAt: string;
+}
+
+export interface BookingChallan {
+  _id: string;
+  challanNumber: string;
+  challanDate: string;
+  amount: number;
+  createdAt: string;
+}
+
+export interface DepositRefund {
+  amount: number;
+  refundedAt: string;
+  mode: "CASH" | "ONLINE";
+  reference?: string;
+  note?: string;
+}
+
+export interface KmAdjustment {
+  km: number;
+  reason: string;
+  adjustedAt: string;
+}
+
+export interface Invoice {
+  number: string;
+  issuedAt: string;
+  revised: boolean;
+  company: { name: string; phone?: string; email?: string; address?: string };
+  customer: { name: string; mobile: string; email?: string; address?: string };
+  booking: {
+    bookingId: string;
+    car: string;
+    registrationNumber?: string;
+    pickupAt: string;
+    dropAt: string;
+    closedAt?: string;
+    pickup: string;
+    drop: string;
+    source?: string;
+    destination?: string;
+    kmDriven?: number;
+    includedKm?: number;
+    kmAdjustment?: number;
+  };
+  lines: { label: string; amount: number }[];
+  totalCharges: number;
+  deposit: { collected: number; refunded?: number; refundedAt?: string; retained?: number };
+  payments: { mode: "CASH" | "ONLINE"; method?: string; amount: number; receivedAt: string; reference?: string }[];
+  amountReceived: number;
+  balanceDue: number;
+  owedToCustomer: number;
+}
+
 export interface BookingSummary {
+  owedToCustomer?: number;
+  damageTotal?: number;
+  challanTotal?: number;
+  depositRefunded?: number;
+  depositRetained?: number;
+  maxRefund?: number;
+  suggestedRefund?: number;
   durationHours: number;
   durationDays: number;
   durationRemainderHours: number;
@@ -216,6 +282,11 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 
 export interface Booking {
+  invoice?: { number: string; issuedAt: string };
+  damages?: BookingDamage[];
+  challans?: BookingChallan[];
+  depositRefund?: DepositRefund;
+  kmAdjustment?: KmAdjustment;
   _id: string;
   bookingId: string;
   user?: string;

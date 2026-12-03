@@ -46,7 +46,9 @@ export function PaymentPanel({ bookingId, method, paymentStatus, bookingStatus, 
           <p className="mt-1 text-sm text-navy-500">
             {paid
               ? "Thank you — your payment has been recorded."
-              : `Your booking is confirmed. Please pay ${formatINR(amount)} in cash when you pick up the car.`}
+              : bookingStatus === "PAYMENT_PENDING"
+                ? `Payment pending. Please pay ${formatINR(amount)} in cash when you pick up the car — your booking is confirmed once we receive it.`
+                : `Please pay ${formatINR(amount)} in cash when you pick up the car.`}
           </p>
         </div>
       </Card>

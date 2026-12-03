@@ -40,7 +40,7 @@ export default async function BookingSuccessPage({ params }: { params: Promise<{
           {isPaid
             ? "Your payment is received and your booking is confirmed."
             : isCod
-              ? `Pay ${formatINR(booking.totalAmount)} in cash when you pick up the car.`
+              ? `Payment pending — pay ${formatINR(booking.totalAmount)} in cash when you pick up the car. Your booking is confirmed once we receive it.`
               : "We've saved your booking. Complete the UPI payment and upload the screenshot to confirm it."}
         </p>
 

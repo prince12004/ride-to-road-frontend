@@ -37,7 +37,7 @@ export default function PendingPaymentsPage() {
 
   return (
     <div>
-      <PageHeader title="Pending Payments" description="UPI QR bookings waiting for payment or for screenshot verification." />
+      <PageHeader title="Pending Payments" description="Bookings not yet paid: Cash on Delivery awaiting payment, and UPI QR awaiting payment or screenshot verification." />
 
       <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />

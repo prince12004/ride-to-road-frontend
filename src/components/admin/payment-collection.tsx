@@ -37,7 +37,10 @@ function receivedSoFar(b: AdminBookingDetail) {
  */
 export function PaymentCollectionCard({ booking, onRecorded }: { booking: AdminBookingDetail; onRecorded: () => void }) {
   const received = receivedSoFar(booking);
-  const balance = Math.max(0, booking.totalAmount - received);
+  // Same rule as the server: once the deposit is settled, dues are (total − deposit) − (received − refunded).
+  const balance = booking.depositRefund
+    ? Math.max(0, booking.totalAmount - (booking.securityDeposit ?? 0) - (received - booking.depositRefund.amount))
+    : Math.max(0, booking.totalAmount - received);
   const collections = booking.payment.collections ?? [];
 
   const [open, setOpen] = useState(false);
@@ -223,7 +226,7 @@ export function PaymentCollectionCard({ booking, onRecorded }: { booking: AdminB
                 <div className="flex justify-between gap-3 border-t border-navy-200 pt-1.5">
                   <dt className="text-navy-500">Status after</dt>
                   <dd className="font-bold text-navy-900">
-                    {entering > balance ? "Exceeds balance" : received + entering >= booking.totalAmount ? "Paid" : received + entering > 0 ? "Partially Paid" : "Pending"}
+                    {entering > balance ? "Exceeds balance" : entering >= balance ? "Paid" : received + entering > 0 ? "Partially Paid" : "Pending"}
                   </dd>
                 </div>
               </dl>

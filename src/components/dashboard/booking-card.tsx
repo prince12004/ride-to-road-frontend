@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarDays, ReceiptText } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { BookingStatusBadge } from "@/components/dashboard/booking-status-badge";
 import { formatINR } from "@/lib/utils";
@@ -43,6 +43,14 @@ export function BookingCard({ booking }: { booking: UserBooking }) {
           </span>
         </div>
       </Link>
+      {booking.status === "COMPLETED" && (
+        <Link
+          href={`/invoice/${booking.bookingId}`}
+          className="flex min-h-11 items-center justify-center gap-2 border-t border-navy-100 bg-navy-50 px-5 text-sm font-semibold text-brand-deep hover:bg-lime/15"
+        >
+          <ReceiptText className="size-4" /> View / download final invoice
+        </Link>
+      )}
     </Card>
   );
 }

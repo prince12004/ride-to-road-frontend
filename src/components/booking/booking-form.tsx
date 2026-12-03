@@ -401,7 +401,7 @@ export function BookingForm({
       const { booking } = res.data;
 
       if (paymentMethod === "COD") {
-        toast({ title: "Booking confirmed", description: "Pay in cash when you pick up the car.", variant: "success" });
+        toast({ title: "Booking received", description: "Payment pending — pay in cash when you pick up the car.", variant: "success" });
         router.push(`/booking/success/${booking.bookingId}`);
       } else {
         toast({
@@ -864,7 +864,7 @@ export function BookingForm({
 
             <Button type="submit" size="lg" className="mt-6 hidden w-full lg:inline-flex" disabled={submitting}>
               {submitting ? <Loader2 className="size-4 animate-spin" /> : paymentMethod === "COD" ? <ShieldCheck className="size-4" /> : <QrCode className="size-4" />}
-              {paymentMethod === "COD" ? "Confirm Booking" : "Continue to UPI Payment"}
+              {paymentMethod === "COD" ? "Place Booking" : "Continue to UPI Payment"}
             </Button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-navy-400">
               <ShieldCheck className="size-3.5" />
@@ -899,7 +899,7 @@ export function BookingForm({
           </div>
           <Button type="submit" size="lg" className="ml-auto h-12 flex-1 px-4" disabled={submitting}>
             {submitting ? <Loader2 className="size-4 animate-spin" /> : paymentMethod === "COD" ? <ShieldCheck className="size-4" /> : <QrCode className="size-4" />}
-            {submitting ? "Please wait…" : paymentMethod === "COD" ? "Confirm Booking" : "Pay via UPI"}
+            {submitting ? "Please wait…" : paymentMethod === "COD" ? "Place Booking" : "Pay via UPI"}
           </Button>
         </div>
       </div>
