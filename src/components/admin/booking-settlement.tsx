@@ -222,7 +222,7 @@ export function DamageCard({ booking, onSaved }: Props) {
   if (locked && !items.length) return null;
 
   const add = async () => {
-    if (description.trim().length < 3) return setError("Enter the party description of the damage.");
+    if (description.trim().length < 3) return setError("Enter the part description of the damage.");
     if (!wholeNumber(amount) || Number(amount) === 0) return setError("Enter the damage amount in whole rupees.");
     if (await run("/damages", "POST", { partyDescription: description.trim(), amount: Number(amount) }, "Damage added")) {
       setDescription("");
@@ -243,7 +243,7 @@ export function DamageCard({ booking, onSaved }: Props) {
       {!locked && (
         <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
           <div>
-            <Label htmlFor="damage-desc">Party description</Label>
+            <Label htmlFor="damage-desc">Part description</Label>
             <Input id="damage-desc" className="mt-1.5" maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Front bumper scratch" />
           </div>
           <div>
